@@ -23,6 +23,11 @@ public class GeminiCompanyEnrichment implements CompanyEnrichmentClient {
     private final RestClient.Builder restClientBuilder;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    // Off by default: merchant names come from users' Gmail senders, so sending them to an
+    // external AI service needs a Google OAuth review. Logos come from CompanyDomainResolver instead.
+    @Value("${company.enrichment.gemini.enabled:false}")
+    private boolean enabled;
+
     @Value("${gemini.api.key:}")
     private String apiKey;
 
@@ -31,6 +36,10 @@ public class GeminiCompanyEnrichment implements CompanyEnrichmentClient {
 
     @Override
     public Optional<CompanyEnrichmentCandidate> enrichCompany(Company company) {
+        if (!enabled) {
+            return Optional.empty();
+        }
+
         if (!StringUtils.hasText(apiKey)) {
             log.warn("Gemini API key is missing. Skipping LLM enrichment.");
             return Optional.empty();
